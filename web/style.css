@@ -55,6 +55,6 @@ main { width: min(100%, 980px); display: grid; gap: 20px; }
 
 /* labels in the status bar's manner: grey, cut into the stone */
 .label { height: auto; }
-.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 14px; align-items: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px 26px; margin-top: 16px; align-items: center; }
 .legend span { display: flex; align-items: center; gap: 8px; }
-.legend i { width: 14px; height: 14px; display: block; border: 2px solid; border-color: var(--edge-lo) var(--edge-hi) var(--edge-hi) var(--edge-lo); }
+.legend i { width: 18px; height: 18px; display: block; border: 2px solid; border-color: var(--edge-lo) var(--edge-hi) var(--edge-hi) var(--edge-lo); }

@@ -16,11 +16,11 @@ document.body.style.backgroundImage = `url(${A.floor})`;
 for (const el of document.querySelectorAll(".box, .frame")) el.style.backgroundImage = `url(${A.stone})`;
 
 // Draws text into a canvas at one pixel per game pixel; the browser scales it up with hard edges.
-async function write(cv, lines, set = A.g, scale = 2, tint = null) {
+async function write(cv, lines, set = A.g, scale = 2, tint = null, gap = 1) {
   await atlasReady;
   lines = [].concat(lines).map((l) => String(l).toUpperCase());
   const lh = Math.max(...Object.values(set).map((g) => g[3]));
-  const widthOf = (t) => [...t].reduce((w, c) => w + (set[c] ? set[c][2] + 1 : 4), 0);
+  const widthOf = (t) => [...t].reduce((w, c) => w + (set[c] ? set[c][2] + gap : 5), 0);
   const W = Math.max(1, ...lines.map(widthOf)), H = lines.length * (lh + 2) - 2;
   cv.width = W; cv.height = H;
   const g = cv.getContext("2d");
@@ -29,25 +29,24 @@ async function write(cv, lines, set = A.g, scale = 2, tint = null) {
     let x = 0;
     for (const c of t) {
       const s = set[c];
-      if (!s) { x += 4; continue; }
+      if (!s) { x += 5; continue; }
       g.drawImage(atlas, s[0], s[1], s[2], s[3], x, row * (lh + 2) + lh - s[3], s[2], s[3]);
-      x += s[2] + 1;
+      x += s[2] + gap;
     }
   });
   if (tint) {
-    // Recolour the letters and cut them into the stone: dark shadow up-left, the letter itself in grey.
-    const shape = g.getImageData(0, 0, W, H);
-    g.globalCompositeOperation = "source-in"; g.fillStyle = tint; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = "destination-over";
-    const shadow = new OffscreenCanvas(W, H), sg = shadow.getContext("2d");
-    sg.putImageData(shape, 0, 0); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#0f0f0f"; sg.fillRect(0, 0, W, H);
-    g.drawImage(shadow, -1, -1);
-    g.globalCompositeOperation = "source-over";
+    // Grey letters that keep the font's own shading (the shading is what makes the letters readable).
+    const img = g.getImageData(0, 0, W, H), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.min(255, (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) * tint);
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    g.putImageData(img, 0, 0);
   }
   cv.style.width = `${W * scale}px`; cv.style.maxWidth = "100%"; cv.style.height = "auto";
 }
-const LABEL = "#a7a7a7";
-for (const cv of document.querySelectorAll(".label")) write(cv, cv.dataset.text, A.g, 2, LABEL);
+const LABEL = 2.6; // brightness multiplier for grey labels
+for (const cv of document.querySelectorAll(".label")) write(cv, cv.dataset.text, A.g, 3, LABEL, 1);
 // The menu skull, blinking as it does in the game.
 function skull(cv, scale) {
   let on = 0;
@@ -77,7 +76,7 @@ for (const [k, text] of Object.entries(LEGEND)) {
   const item = document.createElement("span"), swatch = document.createElement("i"), cv = document.createElement("canvas");
   swatch.style.background = `rgb(${KINDS[k].rgb.join()})`;
   item.append(swatch, cv); $("legend").append(item);
-  write(cv, text, A.g, 2, LABEL);
+  write(cv, text, A.g, 3, LABEL, 2);
 }
 
 const grid = $("grid"), gx = grid.getContext("2d");
