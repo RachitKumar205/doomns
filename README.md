@@ -72,7 +72,8 @@ node tools/publish.mjs dist/records.json --apply
 node tools/verify.mjs dist/records.json    # add --plain on networks that intercept HTTPS to the resolvers
 ```
 
-The loader is deployed by GitHub Pages from `docs/`, or to Cloudflare with `npm run deploy`.
+The loader is deployed by GitHub Pages from `docs/` at https://doomns.rachit-kumar.com (`docs/CNAME`; the
+Cloudflare record is made by `node tools/pages-dns.mjs`), or to Cloudflare with `npm run deploy`.
 
 ## Known limitation
 
