@@ -50,30 +50,27 @@ const probe = await call("/dns_records", { method: "POST", body: JSON.stringify(
 await call(`/dns_records/${probe.result.id}`, { method: "DELETE" });
 console.log("preflight: a full-size record was accepted");
 
-// 4. Old records out first (two TXT records under one name would be read as one garbled value), then new in.
-//    Each batch is applied by Cloudflare as one change.
-for (let i = 0; i < old.length; i += 100) {
-  await call("/dns_records/batch", { method: "POST", body: JSON.stringify({ deletes: old.slice(i, i + 100).map((r) => ({ id: r.id })) }) });
-}
-if (old.length) console.log(`  removed ${old.length} old records`);
+// 4. Replace name by name. Each batch deletes the old records under some names and writes the new ones under the
+//    same names; Cloudflare applies a batch's deletes before its posts, as one change. So the zone never holds
+//    both sets at once (which is what ran it over its record quota before), and a name never has two values.
+//    The manifest goes last: until the new one exists, visitors still start from a consistent set.
 const posts = records.map((r) => ({ type: "TXT", name: r.name, content: r.content, ttl: TTL, comment: COMMENT }));
-// The manifest last: until it exists, nobody starts loading a half-written set.
 const order = [...posts.slice(1), posts[0]];
-// Cloudflare can take a little while to count deleted records against the zone's quota, so a quota error
-// right after deleting is retried with growing waits rather than given up on.
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const oldByName = new Map();
+for (const r of old) oldByName.set(r.name, [...(oldByName.get(r.name) ?? []), r.id]);
+let removed = 0;
 for (let i = 0; i < order.length; i += 50) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      await call("/dns_records/batch", { method: "POST", body: JSON.stringify({ posts: order.slice(i, i + 50) }) });
-      break;
-    } catch (e) {
-      if (!/81045/.test(e.message) || attempt === 8) throw e;
-      const wait = 5000 * 2 ** Math.min(attempt, 4);
-      console.log(`  quota not yet freed up; trying again in ${wait / 1000} s`);
-      await sleep(wait);
-    }
-  }
-  console.log(`  ${Math.min(i + 50, order.length)}/${order.length} written`);
+  const chunk = order.slice(i, i + 50);
+  const deletes = chunk.flatMap((p) => oldByName.get(p.name) ?? []).map((id) => ({ id }));
+  for (const p of chunk) oldByName.delete(p.name);
+  await call("/dns_records/batch", { method: "POST", body: JSON.stringify({ deletes, posts: chunk }) });
+  removed += deletes.length;
+  console.log(`  ${Math.min(i + 50, order.length)}/${order.length} written (${deletes.length} old records replaced)`);
 }
+// Old records under names the new set no longer uses.
+const leftover = [...oldByName.values()].flat().map((id) => ({ id }));
+for (let i = 0; i < leftover.length; i += 100) {
+  await call("/dns_records/batch", { method: "POST", body: JSON.stringify({ deletes: leftover.slice(i, i + 100) }) });
+}
+if (leftover.length) console.log(`  removed ${leftover.length} old records no longer used`);
 console.log(`Published. Check it with: node tools/verify.mjs ${file}`);
