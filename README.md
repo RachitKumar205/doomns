@@ -2,7 +2,7 @@
 
 The game is stored as 184 TXT records under `d.rachit-kumar.com`: the engine (DOOM compiled to WebAssembly),
 four [Freedoom](https://freedoom.github.io/) levels, all art and sound, the page you see, and the code that
-unpacks it. The only file served over HTTP is a 2.5 KB loader. It asks public DNS-over-HTTPS resolvers
+unpacks it. The only file served over HTTP is a 3.4 KB loader. It asks public DNS-over-HTTPS resolvers
 (Cloudflare's and Google's) for the records, checks each part's hash against the manifest record, and runs
 what comes back.
 
