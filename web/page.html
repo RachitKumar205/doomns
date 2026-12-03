@@ -8,8 +8,7 @@
 </head>
 <body>
 <header class="mast">
-  <h1>The DOOM engine, served from&nbsp;DNS</h1>
-  <p class="dek">This page and everything that runs the game are stored as TXT records under <code id="zone"></code>: the engine, the levels, the art, the sounds, and the code that unpacks them. Your browser asked public DNS resolvers for them, checked their hash, and started what came back.</p>
+  <h1><img src="/*LOGO*/" alt="doomns"></h1>
 </header>
 
 <main>
@@ -38,14 +37,6 @@
   </section>
 </main>
 
-<footer>
-  <dl class="facts">
-    <div><dt>From DNS</dt><dd>The engine (WebAssembly), four levels, all art and sound, and the code that unpacks them, builds each level's BSP tree, generates arcade levels and wires up the screen, keyboard and audio.</dd></div>
-    <div><dt>Not from DNS</dt><dd>A 2.4&nbsp;KB loader, the only thing served over HTTP. It asks DNS for this page, checks the page's hash, and swaps it in. Everything you are reading came out of TXT records.</dd></div>
-    <div><dt>The game</dt><dd>id Software's DOOM engine (GPL&nbsp;v2, via <a href="https://github.com/ozkl/doomgeneric">doomgeneric</a>) playing <a href="https://freedoom.github.io/">Freedoom</a> (BSD), a free replacement for DOOM's levels, art and sound. Not id's own game data.</dd></div>
-    <div><dt>What was cut to fit</dt><dd>Four of Freedoom's 36 levels, three of them re-dressed in the first level's textures; art and sound recompressed with loss; no music, automap or saves. Each level's art and layout are fetched when it starts and let go when the next one does. Nothing is stored: closing the tab ends the run.</dd></div>
-  </dl>
-</footer>
 <script type="module">/*SCRIPT*/</script>
 </body>
 </html>

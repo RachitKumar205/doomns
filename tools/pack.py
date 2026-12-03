@@ -63,7 +63,19 @@ meta = {"levels": len(levels)}
 def part(name, data, unpacked, label): parts[name] = (bytes(data), unpacked, label)
 
 # ---- the page itself goes first, so the loader can fetch just the first few records and show it
-web = lambda what: subprocess.run(["node", os.path.join(ROOT, "tools", "webbuild.mjs"), what], capture_output=True, check=True, cwd=ROOT).stdout
+# The page's title, "DOOMNS", drawn from the game's own status-bar font (STCFN lumps) in the game's palette.
+def logo(word, path):
+    glyphs = [hud[f"STCFN{ord(c):03d}"] for c in word]
+    h = max(g[0].shape[0] for g in glyphs); w = sum(g[0].shape[1] + 1 for g in glyphs) - 1
+    rgba = np.zeros((h, w, 4), np.uint8); x = 0
+    for img, m, _ in glyphs:
+        gh, gw = img.shape
+        rgba[h - gh:, x:x + gw, :3][m] = pal[img][m]; rgba[h - gh:, x:x + gw, 3][m] = 255
+        x += gw + 1
+    Image.fromarray(rgba, "RGBA").save(path, optimize=True)
+logo("DOOMNS", f"{OUT}/logo.png")
+web = lambda what: subprocess.run(["node", os.path.join(ROOT, "tools", "webbuild.mjs"), what], capture_output=True, check=True, cwd=ROOT,
+                                  env={**os.environ, "LOGO_PNG": os.path.abspath(f"{OUT}/logo.png")}).stdout
 page = web("page")
 part("page.html", gzip.compress(page, 9, mtime=0), len(page), "this page: HTML, styles and script")
 

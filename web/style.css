@@ -30,9 +30,10 @@ a { color: var(--text); text-decoration-color: var(--dim); text-underline-offset
 a:hover { color: var(--hot); }
 code { color: var(--hot); font: inherit; }
 
-.mast { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 32px; align-items: end; padding-bottom: 20px; border-bottom: 2px solid var(--text); }
-h1 { margin: 0; font: 900 clamp(40px, 6vw, 80px)/0.9 "Arial Narrow", "Helvetica Neue Condensed Bold", Impact, sans-serif; font-stretch: condensed; letter-spacing: -0.01em; text-transform: uppercase; }
-.dek { margin: 0; color: var(--dim); max-width: 46ch; }
+.mast { padding-bottom: 20px; border-bottom: 2px solid var(--text); }
+h1 { margin: 0; line-height: 0; }
+/* the word in the game's own font, one image pixel to many screen pixels */
+h1 img { height: clamp(48px, 9vw, 96px); image-rendering: pixelated; }
 
 main { display: grid; gap: 24px; padding-top: 24px; }
 
@@ -76,14 +77,9 @@ kbd { font: inherit; color: var(--text); border: 1px solid var(--rule); padding:
 body.playing .zonefile { opacity: 0.75; }
 body.playing .log, body.playing .steps { display: none; }
 
-footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--dim); font-size: 11px; }
-.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; }
-.facts dt { color: var(--text); font-weight: 600; margin-bottom: 3px; }
-.facts dd { margin: 0; }
 
 @media (max-width: 860px) {
-  .mast, .zonefile { grid-template-columns: 1fr; }
-  .mast { gap: 12px; }
+  .zonefile { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .log li { animation: in 0.18s ease-out; }

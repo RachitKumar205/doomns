@@ -18,7 +18,9 @@ if (what === "page") {
   const css = (await esbuild.transform(read("style.css"), { loader: "css", minify: true })).code.trim();
   const script = await js(read("page.js"));
   if (script.includes("</script")) throw new Error("the page script must not contain a closing script tag");
-  out = html(read("page.html")).replace("/*STYLE*/", () => css).replace("/*SCRIPT*/", () => script);
+  // The title, drawn by tools/pack.py from the game's own font (LOGO_PNG), inlined as an image.
+  const logo = process.env.LOGO_PNG ? "data:image/png;base64," + fs.readFileSync(process.env.LOGO_PNG).toString("base64") : "";
+  out = html(read("page.html")).replace("/*STYLE*/", () => css).replace("/*SCRIPT*/", () => script).replace("/*LOGO*/", () => logo);
 } else if (what === "loader") {
   const src = read("index.html"), a = src.indexOf("<script type=\"module\">") + 22, b = src.indexOf("</script>");
   out = html(src.slice(0, a)) + (await js(src.slice(a, b))) + "</script>";

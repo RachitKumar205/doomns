@@ -4,7 +4,6 @@
 const { zone: ZONE, resolve, z85: z85Decode, hash, manifest: M, have, t0: T0, manifestAnswer } = window.dnsBoot;
 const PARALLEL = 16;
 const $ = (id) => document.getElementById(id);
-$("zone").textContent = ZONE;
 
 // ---------------------------------------------------------------- the record map
 const KINDS = {
