@@ -18,10 +18,13 @@
   </section>
 
   <section class="bar">
-    <div class="box num"><canvas id="n-records" role="img" aria-label="records fetched"></canvas></div>
-    <div class="box num"><canvas id="n-kb" role="img" aria-label="kilobytes fetched"></canvas></div>
-    <div class="box num"><canvas id="n-ms" role="img" aria-label="typical answer, milliseconds"></canvas></div>
-    <div class="box map"><canvas id="grid" role="img" aria-label="one tile per DNS record"></canvas></div>
+    <div class="box num"><canvas id="n-records" role="img" aria-label="records fetched"></canvas><canvas class="label" data-text="records"></canvas></div>
+    <div class="box num"><canvas id="n-kb" role="img" aria-label="kilobytes fetched"></canvas><canvas class="label" data-text="kb fetched"></canvas></div>
+    <div class="box num"><canvas id="n-ms" role="img" aria-label="typical answer, milliseconds"></canvas><canvas class="label" data-text="ms per record"></canvas></div>
+    <div class="box map">
+      <canvas id="grid" role="img" aria-label="one tile per DNS record"></canvas>
+      <div class="legend" id="legend"></div>
+    </div>
   </section>
 </main>
 

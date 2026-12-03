@@ -16,7 +16,7 @@ document.body.style.backgroundImage = `url(${A.floor})`;
 for (const el of document.querySelectorAll(".box, .frame")) el.style.backgroundImage = `url(${A.stone})`;
 
 // Draws text into a canvas at one pixel per game pixel; the browser scales it up with hard edges.
-async function write(cv, lines, set = A.g, scale = 2) {
+async function write(cv, lines, set = A.g, scale = 2, tint = null) {
   await atlasReady;
   lines = [].concat(lines).map((l) => String(l).toUpperCase());
   const lh = Math.max(...Object.values(set).map((g) => g[3]));
@@ -34,8 +34,20 @@ async function write(cv, lines, set = A.g, scale = 2) {
       x += s[2] + 1;
     }
   });
+  if (tint) {
+    // Recolour the letters and cut them into the stone: dark shadow up-left, the letter itself in grey.
+    const shape = g.getImageData(0, 0, W, H);
+    g.globalCompositeOperation = "source-in"; g.fillStyle = tint; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "destination-over";
+    const shadow = new OffscreenCanvas(W, H), sg = shadow.getContext("2d");
+    sg.putImageData(shape, 0, 0); sg.globalCompositeOperation = "source-in"; sg.fillStyle = "#0f0f0f"; sg.fillRect(0, 0, W, H);
+    g.drawImage(shadow, -1, -1);
+    g.globalCompositeOperation = "source-over";
+  }
   cv.style.width = `${W * scale}px`; cv.style.maxWidth = "100%"; cv.style.height = "auto";
 }
+const LABEL = "#a7a7a7";
+for (const cv of document.querySelectorAll(".label")) write(cv, cv.dataset.text, A.g, 2, LABEL);
 // The menu skull, blinking as it does in the game.
 function skull(cv, scale) {
   let on = 0;
@@ -60,6 +72,13 @@ const css = getComputedStyle(document.documentElement);
 const rgb = (name) => { const h = css.getPropertyValue(name).trim().slice(1); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); };
 for (const k of Object.values(KINDS)) k.rgb = rgb(k.colour);
 const RULE = rgb("--rule"), HOT = rgb("--hot");
+const LEGEND = { page: "page", engine: "engine", art: "art", levels: "levels", sound: "sound", code: "code", meta: "index" };
+for (const [k, text] of Object.entries(LEGEND)) {
+  const item = document.createElement("span"), swatch = document.createElement("i"), cv = document.createElement("canvas");
+  swatch.style.background = `rgb(${KINDS[k].rgb.join()})`;
+  item.append(swatch, cv); $("legend").append(item);
+  write(cv, text, A.g, 2, LABEL);
+}
 
 const grid = $("grid"), gx = grid.getContext("2d");
 const CW = 36, CH = 40, GAP = 4, COLS = 19;

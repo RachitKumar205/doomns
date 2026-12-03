@@ -47,8 +47,14 @@ main { width: min(100%, 980px); display: grid; gap: 20px; }
 #start:focus-visible { outline: 2px solid var(--red); outline-offset: 6px; }
 
 .bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding: 6px; }
-.box.num canvas { width: auto !important; height: clamp(28px, 6vw, 48px) !important; }
-.box.num { display: grid; place-items: center; min-height: 76px; }
+.box.num canvas:not(.label) { width: auto !important; height: clamp(28px, 6vw, 48px) !important; }
+.box.num { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 96px; padding: 10px 6px; }
 .box.map { grid-column: 1 / -1; padding: 12px; }
 #grid { width: 100%; height: auto; }
 
+
+/* labels in the status bar's manner: grey, cut into the stone */
+.label { height: auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 14px; align-items: center; }
+.legend span { display: flex; align-items: center; gap: 8px; }
+.legend i { width: 14px; height: 14px; display: block; border: 2px solid; border-color: var(--edge-lo) var(--edge-hi) var(--edge-hi) var(--edge-lo); }
