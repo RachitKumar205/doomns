@@ -1,0 +1,91 @@
+:root {
+  --ink: #0c0e10;
+  --panel: #14181b;
+  --rule: #2a3136;
+  --text: #d9dccf;
+  --dim: #8a9189;
+  --hot: #ffb000;
+  --ok: #7fd18b;
+  --bad: #ff6b57;
+  /* what each record holds */
+  --c-page: #ff7a52;
+  --c-engine: #ffb000;
+  --c-art: #5fb4e6;
+  --c-levels: #7fd18b;
+  --c-sound: #e58fd0;
+  --c-code: #f2f2f2;
+  --c-meta: #9a8cff;
+}
+* { box-sizing: border-box; }
+html { background: var(--ink); color: var(--text); }
+body {
+  margin: 0 auto; padding: 28px 24px 40px; max-width: 1180px;
+  font: 13px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background:
+    linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 44px,
+    var(--ink);
+  background-attachment: local;
+}
+a { color: var(--text); text-decoration-color: var(--dim); text-underline-offset: 3px; }
+a:hover { color: var(--hot); }
+code { color: var(--hot); font: inherit; }
+
+.mast { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 32px; align-items: end; padding-bottom: 20px; border-bottom: 2px solid var(--text); }
+h1 { margin: 0; font: 900 clamp(40px, 6vw, 80px)/0.9 "Arial Narrow", "Helvetica Neue Condensed Bold", Impact, sans-serif; font-stretch: condensed; letter-spacing: -0.01em; text-transform: uppercase; }
+.dek { margin: 0; color: var(--dim); max-width: 46ch; }
+
+main { display: grid; gap: 24px; padding-top: 24px; }
+
+.stage { display: grid; justify-items: center; gap: 12px; }
+.stage:not(.live) { display: none; }
+#screen { width: min(100%, 960px, (100vh - 150px) * 4 / 3); aspect-ratio: 4 / 3; image-rendering: pixelated; background: #000; outline: 1px solid var(--rule); }
+#start {
+  font: 900 34px/1 "Arial Narrow", "Helvetica Neue Condensed Bold", Impact, sans-serif; font-stretch: condensed; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--ink); background: var(--hot); border: 0; padding: 14px 44px 12px; cursor: pointer;
+}
+#start:hover, #start:focus-visible { background: var(--text); outline: none; }
+.keys { margin: 0; color: var(--dim); text-align: center; }
+kbd { font: inherit; color: var(--text); border: 1px solid var(--rule); padding: 1px 5px; margin: 0 2px; background: var(--panel); }
+
+.zonefile { display: grid; grid-template-columns: minmax(0, 13fr) minmax(0, 7fr); gap: 24px; align-items: start; }
+.grid-wrap { background: var(--panel); border: 1px solid var(--rule); padding: 14px; }
+#grid { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.legend { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--dim); }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.legend i { width: 10px; height: 10px; background: currentColor; display: block; }
+.legend b { font-weight: 400; color: var(--text); }
+
+.readout { display: grid; gap: 16px; }
+.stats { margin: 0; display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule); background: var(--panel); }
+.stats div { padding: 10px 12px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.stats div:nth-child(2n) { border-right: 0; }
+.stats div:nth-last-child(-n + 2) { border-bottom: 0; }
+.stats dt { color: var(--dim); font-size: 11px; }
+.stats dd { margin: 2px 0 0; font: 700 30px/1 "Arial Narrow", "Helvetica Neue Condensed Bold", Impact, sans-serif; font-stretch: condensed; font-variant-numeric: tabular-nums; }
+.log { list-style: none; margin: 0; padding: 0; height: 176px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; color: var(--dim); font-size: 11px; white-space: nowrap; }
+.log li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; }
+.log li span:first-child { overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.log li.retry span:first-child { color: var(--bad); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.steps li::before { content: "· "; color: var(--dim); }
+.steps li.done::before { content: "✓ "; color: var(--ok); }
+.status { margin: 0; color: var(--hot); min-height: 1.55em; }
+.status.error { color: var(--bad); }
+
+/* once the game is running the record map stays on as a quieter strip */
+body.playing .zonefile { opacity: 0.75; }
+body.playing .log, body.playing .steps { display: none; }
+
+footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--rule); color: var(--dim); font-size: 11px; }
+.facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; }
+.facts dt { color: var(--text); font-weight: 600; margin-bottom: 3px; }
+.facts dd { margin: 0; }
+
+@media (max-width: 860px) {
+  .mast, .zonefile { grid-template-columns: 1fr; }
+  .mast { gap: 12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .log li { animation: in 0.18s ease-out; }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
+}

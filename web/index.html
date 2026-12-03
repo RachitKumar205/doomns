@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The DOOM engine, served from DNS</title>
+<body style="margin:0;padding:28px;background:#0c0e10;color:#8a9189;font:13px ui-monospace,Menlo,monospace">
+<p id="s">Asking DNS for this page…</p>
+<script type="module">
+// The only part served over HTTP. It asks public DNS resolvers for the page, checks its hash, and swaps it in.
+// The page then reuses these helpers to fetch the game.
+// On a developer's machine records come from the local test zone, unless ?dns=public asks for the real thing.
+const zone = "d.rachit-kumar.com", local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]dns=public/.test(location.search);
+const resolvers = local ? [["local test zone", "/dns-query?type=TXT&name="]]
+  : [["1.1.1.1", "https://cloudflare-dns.com/dns-query?type=TXT&name="], ["8.8.8.8", "https://dns.google/resolve?type=TXT&name="]];
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function resolve(name, seed = 0, onRetry) {
+  for (let attempt = 0; ; attempt++) {
+    const [via, url] = resolvers[(seed + attempt) % resolvers.length], t0 = performance.now();
+    try {
+      const res = await fetch(url + name, { headers: { accept: "application/dns-json" } });
+      const answer = res.ok && ((await res.json()).Answer || []).find((a) => a.type == 16);
+      if (answer) return { text: answer.data.replace(/["\s]/g, ""), ms: performance.now() - t0, via };
+      throw Error(`${via} has no TXT record for ${name}`);
+    } catch (e) {
+      if (attempt == 4) throw e;
+      onRetry?.(name, e);
+      await sleep(250 << attempt);
+    }
+  }
+}
+
+const Z85 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#";
+function z85(text) {
+  const out = new Uint8Array(text.length / 5 * 4);
+  for (let i = 0; i < text.length; i += 5) {
+    let v = 0;
+    for (let k = 0; k < 5; k++) {
+      const d = Z85.indexOf(text[i + k]);
+      if (d < 0) throw Error("a record holds something that is not data");
+      v = v * 85 + d;
+    }
+    new DataView(out.buffer).setUint32(i / 5 * 4, v);
+  }
+  return out;
+}
+// First 16 bytes of SHA-256, base64url: the form the manifest lists every part's hash in.
+const hash = async (b) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", b)).subarray(0, 16))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+try {
+  const t0 = performance.now(), have = new Map();
+  const m = await resolve(`m.${zone}`);
+  const manifest = Object.fromEntries(m.text.split(";").map((kv) => kv.split("=")));
+  const get = async (i) => {
+    if (!have.has(i)) { const r = await resolve(`${i}.${zone}`, i); have.set(i, { ...r, bytes: z85(r.text) }); }
+    return have.get(i).bytes;
+  };
+  // Record 0 starts with the bundle's index; the page is the first part after it.
+  const first = await get(0), v = new DataView(first.buffer), size = +manifest.r;
+  const from = 4 + v.getUint32(0, true) * 20, to = from + v.getUint32(16, true);
+  const chunks = await Promise.all(Array.from({ length: Math.ceil(to / size) }, (_, i) => get(i)));
+  const all = new Uint8Array(chunks.length * size);
+  chunks.forEach((c, i) => all.set(c, i * size));
+  const page = all.subarray(from, to);
+  if (await hash(page) != manifest.x.split(",")[0]) throw Error("The page's records do not match the hash in the manifest, so nothing was run.");
+  const html = await new Response(new Blob([page]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  window.dnsBoot = { zone, resolve, z85, hash, manifest, have, t0, manifestAnswer: m };
+  document.open(); document.write(html); document.close();
+} catch (e) {
+  document.getElementById("s").textContent = e.message;
+}
+</script>

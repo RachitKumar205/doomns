@@ -1,0 +1,18 @@
+{
+  "name": "doom-dns",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "engine": "./engine/build.sh",
+    "data": "python3 -I tools/buildwad.py vendor/freedoom/freedoom-0.13.0/freedoom1.wad \"$PWD/tools\" build/cut/doom.wad E1M1 E3M1 E2M2 E1M5",
+    "pack": "python3 -I tools/pack.py build/cut/doom.wad vendor/freedoom/freedoom-0.13.0/freedoom1.wad \"$PWD/tools\" build/engine/doom.wasm build/pack && node tools/records.mjs build/pack/bundle.bin build/pack/records.json && mkdir -p dist && cp build/pack/records.json dist/records.json",
+    "dev": "node tools/dev.mjs",
+    "publish:dry": "node tools/publish.mjs dist/records.json",
+    "verify": "node tools/verify.mjs dist/records.json",
+    "site": "node tools/site.mjs",
+    "deploy": "node tools/site.mjs && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Static files only: the page and its plumbing. The game itself is in DNS (see tools/publish.mjs).
+  "name": "doom-dns",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./build/site" },
+  // Serves the page on the apex. Wrangler creates the DNS record for it; it is one of the 10 kept for real DNS.
+  "routes": [{ "pattern": "rachit-kumar.com", "custom_domain": true }]
+}

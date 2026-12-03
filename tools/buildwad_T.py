@@ -1,0 +1,13 @@
+# generated from buildwad.py for tools/workingset.py
+T = {1: "PLAY", 2: "PLAY", 3: "PLAY", 4: "PLAY", 11: "", 14: "TFOG", 3004: "POSS", 9: "SPOS", 3001: "TROO BAL1", 3002: "SARG",
+     58: "SARG", 3003: "BOSS BAL7", 3005: "HEAD BAL2", 3006: "SKUL", 7: "SPID", 16: "CYBR MISL", 2001: "SHOT SHTG SHTF",
+     2002: "MGUN CHGG CHGF", 2003: "LAUN MISG MISF MISL", 2004: "PLAS PLSG PLSF PLSS PLSE", 2005: "CSAW SAWG",
+     2006: "BFUG BFGG BFGF BFS1 BFE1 BFE2", 2007: "CLIP", 2048: "AMMO", 2008: "SHEL", 2049: "SBOX", 2010: "ROCK", 2046: "BROK",
+     2047: "CELL", 17: "CELP", 8: "BPAK", 2011: "STIM", 2012: "MEDI", 2013: "SOUL", 2014: "BON1", 2015: "BON2", 2018: "ARM1",
+     2019: "ARM2", 2022: "PINV", 2023: "PSTR", 2024: "PINS", 2025: "SUIT", 2026: "PMAP", 2045: "PVIS", 5: "BKEY", 6: "YKEY",
+     13: "RKEY", 38: "RSKU", 39: "YSKU", 40: "BSKU", 2028: "COLU", 2035: "BAR1 BEXP", 34: "CAND", 35: "CBRA", 44: "TBLU",
+     45: "TGRN", 46: "TRED", 55: "SMBT", 56: "SMGT", 57: "SMRT", 48: "ELEC", 30: "COL1", 31: "COL2", 32: "COL3", 33: "COL4",
+     36: "COL5", 37: "COL6", 41: "CEYE", 42: "FSKU", 43: "TRE1", 47: "SMIT", 54: "TRE2", 10: "PLAY", 12: "PLAY", 15: "PLAY",
+     18: "POSS", 19: "SPOS", 20: "TROO", 21: "SARG", 22: "HEAD", 23: "SKUL", 24: "POL5", 25: "POL1", 26: "POL6", 27: "POL4",
+     28: "POL2", 29: "POL3", 49: "GOR1", 50: "GOR2", 51: "GOR3", 52: "GOR4", 53: "GOR5", 59: "GOR2", 60: "GOR4", 61: "GOR3",
+     62: "GOR5", 63: "GOR1"}
