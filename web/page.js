@@ -5,6 +5,47 @@ const { zone: ZONE, resolve, z85: z85Decode, hash, manifest: M, have, t0: T0, ma
 const PARALLEL = 16;
 const $ = (id) => document.getElementById(id);
 
+// ---------------------------------------------------------------- the game's look
+// Fonts (STCFN for text, STTNUM for the status bar's big red digits), the menu skull, the status bar's stone
+// and a floor texture, taken from the game data when the page was built.
+const A = /*ASSETS*/null;
+const atlas = new Image();
+atlas.src = A.atlas;
+const atlasReady = atlas.decode();
+document.body.style.backgroundImage = `url(${A.floor})`;
+for (const el of document.querySelectorAll(".box, .frame")) el.style.backgroundImage = `url(${A.stone})`;
+
+// Draws text into a canvas at one pixel per game pixel; the browser scales it up with hard edges.
+async function write(cv, lines, set = A.g, scale = 2) {
+  await atlasReady;
+  lines = [].concat(lines).map((l) => String(l).toUpperCase());
+  const lh = Math.max(...Object.values(set).map((g) => g[3]));
+  const widthOf = (t) => [...t].reduce((w, c) => w + (set[c] ? set[c][2] + 1 : 4), 0);
+  const W = Math.max(1, ...lines.map(widthOf)), H = lines.length * (lh + 2) - 2;
+  cv.width = W; cv.height = H;
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  lines.forEach((t, row) => {
+    let x = 0;
+    for (const c of t) {
+      const s = set[c];
+      if (!s) { x += 4; continue; }
+      g.drawImage(atlas, s[0], s[1], s[2], s[3], x, row * (lh + 2) + lh - s[3], s[2], s[3]);
+      x += s[2] + 1;
+    }
+  });
+  cv.style.width = `${W * scale}px`; cv.style.maxWidth = "100%"; cv.style.height = "auto";
+}
+// The menu skull, blinking as it does in the game.
+function skull(cv, scale) {
+  let on = 0;
+  const draw = () => write(cv, String(on ^= 1), A.skull, scale);
+  draw();
+  return setInterval(draw, 270);
+}
+write($("logo"), "DOOMNS", A.g, 8);
+const spinner = skull($("spinner"), 3);
+
 // ---------------------------------------------------------------- the record map
 const KINDS = {
   page: { label: "This page", colour: "--c-page", match: /^page/ },
@@ -49,6 +90,7 @@ function drawCell(i) {
   gx.putImageData(img, x, y);
 }
 function setCells(count) {
+  grid.width = COLS * (CW + GAP) - GAP;
   grid.height = Math.ceil(count / COLS) * (CH + GAP) - GAP;
   for (let i = 0; i < count; i++) { cells.push({ state: "waiting" }); drawCell(i); }
 }
@@ -62,36 +104,24 @@ function labelCells(index, chunkBytes) {
     cells[i].kind = kind; counts[kind] = (counts[kind] || 0) + 1;
     if (cells[i].state === "here" && cells[i].bytes) drawCell(i);
   }
-  $("legend").replaceChildren(...Object.entries(KINDS).filter(([k]) => counts[k]).map(([k, v]) => {
-    const li = document.createElement("li");
-    li.style.color = `rgb(${v.rgb.join()})`;
-    li.innerHTML = `<i></i><b>${v.label}</b> ${counts[k]} record${counts[k] === 1 ? "" : "s"}`;
-    return li;
-  }));
 }
 
 const stats = { records: 0, total: 0, bytes: 0, times: [], t0: T0, done: false };
+const shown = {};
 function showStats() {
-  // records whose data is in use right now, out of all of them
-  $("s-records").textContent = `${cells.filter((c) => c.state === "here").length}/${stats.total || "?"}`;
-  $("s-bytes").textContent = stats.bytes.toLocaleString("en");
   const sorted = [...stats.times].sort((a, b) => a - b);
-  $("s-latency").textContent = sorted.length ? `${Math.round(sorted[sorted.length >> 1])} ms` : "–";
-  if (!stats.done) $("s-elapsed").textContent = `${((performance.now() - stats.t0) / 1000).toFixed(1)} s`;
+  const values = { "n-records": stats.records, "n-kb": Math.round(stats.bytes / 1000), "n-ms": sorted.length ? Math.round(sorted[sorted.length >> 1]) : 0 };
+  for (const [id, v] of Object.entries(values)) if (shown[id] !== v) { shown[id] = v; write($(id), v, A.n, 3); }
 }
-function logLine(name, right, via, retry) {
-  const li = document.createElement("li");
-  if (retry) li.className = "retry";
-  for (const t of [name, right, via]) { const s = document.createElement("span"); s.textContent = t; li.append(s); }
-  const log = $("log");
-  log.append(li);
-  while (log.children.length > 11) log.firstChild.remove();
-}
-const status = (text, error) => { $("status").textContent = text; $("status").classList.toggle("error", !!error); };
-function step(text) {
-  const li = document.createElement("li");
-  li.className = "done"; li.textContent = `${text} · ${((performance.now() - stats.t0) / 1000).toFixed(1)} s`;
-  $("steps").append(li);
+// No running commentary: only errors are shown, in the game's font.
+const logLine = () => {};
+const step = () => {};
+function status(text, error) {
+  if (!error) return;
+  const words = text.replace(/[^\x21-\x5f\x61-\x7a ]/g, "").split(" "), lines = [""];
+  for (const w of words) { if ((lines.at(-1) + " " + w).length > 34) lines.push(w); else lines[lines.length - 1] += (lines.at(-1) ? " " : "") + w; }
+  write($("error"), lines, A.g, 2);
+  $("error").hidden = false; $("loading").hidden = true;
 }
 
 // ---------------------------------------------------------------- records on demand
@@ -168,7 +198,6 @@ async function startGame() {
   setCells(COUNT + 1);
   cells[0] = { state: "here", bytes: new TextEncoder().encode(manifestAnswer.text), kind: "meta" }; drawCell(0);
   logLine(`m.${ZONE}`, `${Math.round(manifestAnswer.ms)} ms`, manifestAnswer.via);
-  status(`The manifest lists ${COUNT} records. Fetching what the title screen needs…`);
 
   // Record 0 holds the index of parts, with its own hash in the manifest.
   const first = await getRecord(0), v = new DataView(first.buffer, first.byteOffset, first.byteLength), n = v.getUint32(0, true);
@@ -197,19 +226,25 @@ async function startGame() {
 const ticker = setInterval(showStats, 100);
 try {
   const game = await startGame();
-  stats.done = true; showStats();
-  status(`Ready after ${stats.records} of ${stats.total} records (${((performance.now() - stats.t0) / 1000).toFixed(1)} s). The rest arrive level by level as you play, and leave when a level no longer needs them.`);
+  stats.done = true; showStats(); clearInterval(ticker);
+  setInterval(showStats, 500); // levels keep fetching records as you play
+  clearInterval(spinner); $("loading").hidden = true;
 
-  $("stage").classList.add("live");
   const start = $("start");
+  write($("start-label"), "START", A.g, 5);
+  const blink = skull($("skull"), 3);
   start.hidden = false; start.focus();
-  start.addEventListener("click", async () => {
-    start.remove();
-    $("screen").hidden = false; $("keys").hidden = false;
-    document.body.classList.add("playing");
+  const go = async () => {
+    removeEventListener("keydown", onKey);
+    clearInterval(blink); start.remove();
+    $("frame").hidden = false;
     try { await game.play(); } catch (e) { status(`The game could not start: ${e.message}`, true); }
-  }, { once: true });
+  };
+  const onKey = (e) => { if (e.code === "Enter" || e.code === "Space") { e.preventDefault(); go(); } };
+  addEventListener("keydown", onKey);
+  start.addEventListener("click", go, { once: true });
 } catch (e) {
+  clearInterval(ticker);
   status(e.message, true);
   console.error(e);
 }

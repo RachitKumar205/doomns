@@ -3,37 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The DOOM engine, served from DNS</title>
+<title>doomns</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
-<header class="mast">
-  <h1><img src="/*LOGO*/" alt="doomns"></h1>
-</header>
+<header><canvas id="logo" role="img" aria-label="doomns"></canvas></header>
 
 <main>
   <section class="stage" id="stage">
-    <canvas id="screen" width="320" height="200" hidden></canvas>
-    <button id="start" hidden>Start</button>
-    <p class="keys" id="keys" hidden>Move <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · Turn <kbd>←</kbd><kbd>→</kbd> · Fire <kbd>Ctrl</kbd> or <kbd>F</kbd> · Use <kbd>Space</kbd> · Weapons <kbd>1</kbd>–<kbd>7</kbd> · Run <kbd>Shift</kbd> · Menu <kbd>Esc</kbd></p>
+    <div class="loading" id="loading"><canvas id="spinner" role="img" aria-label="loading"></canvas></div>
+    <button id="start" hidden aria-label="Start"><canvas id="skull"></canvas><canvas id="start-label"></canvas></button>
+    <div class="frame" id="frame" hidden><canvas id="screen" width="320" height="200"></canvas></div>
+    <canvas id="error" hidden role="alert"></canvas>
   </section>
 
-  <section class="zonefile" id="zonefile">
-    <div class="grid-wrap">
-      <canvas id="grid" width="760" height="440" aria-label="One tile per DNS record; a tile fills in when its record arrives"></canvas>
-      <ul class="legend" id="legend"></ul>
-    </div>
-    <aside class="readout">
-      <dl class="stats">
-        <div><dt>Records in use</dt><dd id="s-records">0</dd></div>
-        <div><dt>Bytes fetched</dt><dd id="s-bytes">0</dd></div>
-        <div><dt>Typical answer</dt><dd id="s-latency">–</dd></div>
-        <div><dt>Elapsed</dt><dd id="s-elapsed">0.0 s</dd></div>
-      </dl>
-      <ol class="log" id="log" aria-live="off"></ol>
-      <ul class="steps" id="steps"></ul>
-      <p class="status" id="status" role="status">Asking for the manifest…</p>
-    </aside>
+  <section class="bar">
+    <div class="box num"><canvas id="n-records" role="img" aria-label="records fetched"></canvas></div>
+    <div class="box num"><canvas id="n-kb" role="img" aria-label="kilobytes fetched"></canvas></div>
+    <div class="box num"><canvas id="n-ms" role="img" aria-label="typical answer, milliseconds"></canvas></div>
+    <div class="box map"><canvas id="grid" role="img" aria-label="one tile per DNS record"></canvas></div>
   </section>
 </main>
 

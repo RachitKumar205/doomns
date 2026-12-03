@@ -63,19 +63,31 @@ meta = {"levels": len(levels)}
 def part(name, data, unpacked, label): parts[name] = (bytes(data), unpacked, label)
 
 # ---- the page itself goes first, so the loader can fetch just the first few records and show it
-# The page's title, "DOOMNS", drawn from the game's own status-bar font (STCFN lumps) in the game's palette.
-def logo(word, path):
-    glyphs = [hud[f"STCFN{ord(c):03d}"] for c in word]
-    h = max(g[0].shape[0] for g in glyphs); w = sum(g[0].shape[1] + 1 for g in glyphs) - 1
-    rgba = np.zeros((h, w, 4), np.uint8); x = 0
-    for img, m, _ in glyphs:
-        gh, gw = img.shape
-        rgba[h - gh:, x:x + gw, :3][m] = pal[img][m]; rgba[h - gh:, x:x + gw, 3][m] = 255
-        x += gw + 1
-    Image.fromarray(rgba, "RGBA").save(path, optimize=True)
-logo("DOOMNS", f"{OUT}/logo.png")
+# The page is drawn in the game's own look: its fonts (STCFN for text, STTNUM for the status bar's big red digits),
+# the menu skull, the status bar's recessed stone and a floor texture, all taken from the game data at build time.
+import base64, io
+def png_uri(rgba):
+    buf = io.BytesIO(); Image.fromarray(rgba, "RGBA" if rgba.shape[2] == 4 else "RGB").save(buf, "PNG", optimize=True)
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+def page_assets(path):
+    sets = {"g": {chr(int(n[5:])): n for n in hud if n.startswith("STCFN")},
+            "n": {**{str(d): f"STTNUM{d}" for d in range(10)}, "%": "STTPRCNT", "-": "STTMINUS"},
+            "skull": {"0": "M_SKULL1", "1": "M_SKULL2"}}
+    pieces = [(k, ch, hud[n]) for k, m in sets.items() for ch, n in sorted(m.items())]
+    W = sum(img.shape[1] + 1 for _, _, (img, _, _) in pieces); H = max(img.shape[0] for _, _, (img, _, _) in pieces)
+    atlas = np.zeros((H, W, 4), np.uint8); out = {k: {} for k in sets}; x = 0
+    for k, ch, (img, m, _) in pieces:
+        h, w = img.shape
+        atlas[:h, x:x + w, :3][m] = pal[img][m]; atlas[:h, x:x + w, 3][m] = 255
+        out[k][ch] = [x, 0, w, h]; x += w + 1
+    stbar = hud["STBAR"][0]
+    stone = pal[stbar[3:19, 3:43]]                       # inside of the status bar's AMMO box: recessed stone
+    floor = pal[flats["AQF054"][0]] if "AQF054" in flats else pal[next(iter(flats.values()))[0]]
+    assets = {"atlas": png_uri(atlas), **out, "stone": png_uri(stone), "floor": png_uri(floor)}
+    open(path, "w").write(json.dumps(assets, separators=(",", ":")))
+page_assets(f"{OUT}/page-assets.json")
 web = lambda what: subprocess.run(["node", os.path.join(ROOT, "tools", "webbuild.mjs"), what], capture_output=True, check=True, cwd=ROOT,
-                                  env={**os.environ, "LOGO_PNG": os.path.abspath(f"{OUT}/logo.png")}).stdout
+                                  env={**os.environ, "PAGE_ASSETS": os.path.abspath(f"{OUT}/page-assets.json")}).stdout
 page = web("page")
 part("page.html", gzip.compress(page, 9, mtime=0), len(page), "this page: HTML, styles and script")
 
