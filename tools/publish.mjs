@@ -59,8 +59,21 @@ if (old.length) console.log(`  removed ${old.length} old records`);
 const posts = records.map((r) => ({ type: "TXT", name: r.name, content: r.content, ttl: TTL, comment: COMMENT }));
 // The manifest last: until it exists, nobody starts loading a half-written set.
 const order = [...posts.slice(1), posts[0]];
+// Cloudflare can take a little while to count deleted records against the zone's quota, so a quota error
+// right after deleting is retried with growing waits rather than given up on.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < order.length; i += 50) {
-  await call("/dns_records/batch", { method: "POST", body: JSON.stringify({ posts: order.slice(i, i + 50) }) });
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await call("/dns_records/batch", { method: "POST", body: JSON.stringify({ posts: order.slice(i, i + 50) }) });
+      break;
+    } catch (e) {
+      if (!/81045/.test(e.message) || attempt === 8) throw e;
+      const wait = 5000 * 2 ** Math.min(attempt, 4);
+      console.log(`  quota not yet freed up; trying again in ${wait / 1000} s`);
+      await sleep(wait);
+    }
+  }
   console.log(`  ${Math.min(i + 50, order.length)}/${order.length} written`);
 }
 console.log(`Published. Check it with: node tools/verify.mjs ${file}`);
